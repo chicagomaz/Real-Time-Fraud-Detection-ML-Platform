@@ -1,0 +1,49 @@
+# Streaming Pipeline Configuration
+
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topics:
+    transactions: "fraud-detection.transactions"
+    user_events: "fraud-detection.user-events"
+    features: "fraud-detection.features"
+    anomalies: "fraud-detection.anomalies"
+  consumer:
+    group_id: "fraud-detection-processor"
+    auto_offset_reset: "earliest"
+    enable_auto_commit: true
+    max_poll_records: 500
+  producer:
+    acks: "all"
+    retries: 3
+    batch_size: 16384
+    linger_ms: 10
+
+processing:
+  window_size_minutes: 5
+  slide_interval_minutes: 1
+  watermark_delay_minutes: 2
+  checkpoint_interval_seconds: 30
+  parallelism: 4
+
+anomaly_detection:
+  z_score_threshold: 3.0
+  min_history_size: 10
+  velocity_threshold: 5
+  amount_percentile_threshold: 99
+
+feature_store:
+  redis:
+    host: "localhost"
+    port: 6379
+    db: 0
+    ttl_seconds: 3600
+  bigquery:
+    project_id: "${GCP_PROJECT_ID}"
+    dataset: "feature_store"
+    batch_size: 1000
+    flush_interval_seconds: 60
+
+monitoring:
+  metrics_port: 9091
+  log_level: "INFO"
+  enable_tracing: true

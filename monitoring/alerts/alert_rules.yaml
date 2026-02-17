@@ -1,0 +1,26 @@
+groups:
+  - name: fraud_detection_alerts
+    rules:
+      - alert: HighLatency
+        expr: histogram_quantile(0.99, fraud_prediction_duration_seconds_bucket) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High prediction latency detected"
+
+      - alert: HighFraudRate
+        expr: rate(fraud_predictions_total{prediction="True"}[5m]) / rate(fraud_predictions_total[5m]) > 0.1
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Unusually high fraud prediction rate"
+
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service is down"

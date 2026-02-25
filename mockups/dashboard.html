@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Detection ML Platform - Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --bg-card-hover: #253348;
+    --border: #334155;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.15);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.15);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.15);
+    --purple: #a855f7;
+    --purple-dim: rgba(168,85,247,0.15);
+    --cyan: #06b6d4;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .header h1 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .header-nav a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .header-nav a:hover, .header-nav a.active {
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .header-nav a.active { color: var(--blue); }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  }
+
+  /* Main content */
+  .main { padding: 1.5rem 2rem 2rem; max-width: 1440px; margin: 0 auto; }
+
+  .page-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .page-title-row h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .time-range {
+    display: flex;
+    gap: 0.25rem;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    padding: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .time-range button {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+
+  .time-range button.active {
+    background: var(--blue);
+    color: white;
+  }
+
+  .time-range button:hover:not(.active) {
+    color: var(--text-primary);
+  }
+
+  /* Stats cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    transition: all 0.2s;
+  }
+
+  .stat-card:hover {
+    border-color: var(--blue);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  }
+
+  .stat-label {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stat-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stat-icon svg { width: 16px; height: 16px; }
+
+  .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  .stat-change {
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-top: 0.375rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .stat-change.up { color: var(--green); }
+  .stat-change.down { color: var(--red); }
+  .stat-change.neutral { color: var(--amber); }
+
+  /* Two column layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .grid-full {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-header h3 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .card-badge {
+    font-size: 0.6875rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-weight: 500;
+  }
+
+  .card-body { padding: 1.5rem; }
+
+  /* Transaction table */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    border-bottom: 1px solid rgba(51,65,85,0.5);
+    white-space: nowrap;
+  }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .mono {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.8125rem;
+  }
+
+  /* Risk badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .badge-low { background: var(--green-dim); color: var(--green); }
+  .badge-medium { background: var(--amber-dim); color: var(--amber); }
+  .badge-high { background: var(--red-dim); color: var(--red); }
+  .badge-blue { background: var(--blue-dim); color: var(--blue); }
+  .badge-purple { background: var(--purple-dim); color: var(--purple); }
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Risk score bar */
+  .risk-score-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .risk-bar-track {
+    width: 60px;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* SVG Charts */
+  .chart-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .chart-container svg { max-width: 100%; }
+
+  /* Feature importance bars */
+  .feature-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .feature-item {
+    display: grid;
+    grid-template-columns: 140px 1fr 50px;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .feature-name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .feature-bar-track {
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .feature-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--blue), var(--cyan));
+    transition: width 0.5s ease;
+  }
+
+  .feature-value {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: right;
+  }
+
+  /* Alerts */
+  .alerts-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .alert-item {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+
+  .alert-item:hover {
+    border-color: var(--blue);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .alert-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .alert-content { flex: 1; }
+
+  .alert-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .alert-desc {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .alert-time {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* Footer */
+  .footer {
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2rem;
+  }
+
+  .footer-status {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .status-dot.online { background: var(--green); }
+  .status-dot.warning { background: var(--amber); }
+
+  .footer-meta {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .header { padding: 0 1rem; }
+    .main { padding: 1rem; }
+    .header-nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <h1>Fraud Detection ML Platform</h1>
+  </div>
+  <div class="header-right">
+    <nav class="header-nav">
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="api_docs.html">API Docs</a>
+      <a href="architecture.html">Architecture</a>
+    </nav>
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      Live
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="main">
+  <div class="page-title-row">
+    <h2>Operations Dashboard</h2>
+    <div class="time-range">
+      <button>1H</button>
+      <button>6H</button>
+      <button class="active">24H</button>
+      <button>7D</button>
+      <button>30D</button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">
+        <div class="stat-icon" style="background: var(--blue-dim);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        Total Predictions
+      </div>
+      <div class="stat-value">1.2M</div>
+      <div class="stat-change up">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+        +12.5% from yesterday
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <div class="stat-icon" style="background: var(--red-dim);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        Fraud Rate
+      </div>
+      <div class="stat-value" style="color: var(--amber);">2.3%</div>
+      <div class="stat-change down">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        -0.4% from yesterday
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <div class="stat-icon" style="background: var(--green-dim);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        Avg Latency
+      </div>
+      <div class="stat-value">45<span style="font-size:1rem; color:var(--text-secondary);">ms</span></div>
+      <div class="stat-change up">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg>
+        P99: 120ms
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">
+        <div class="stat-icon" style="background: var(--purple-dim);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        Model Accuracy
+      </div>
+      <div class="stat-value" style="color: var(--green);">94.2%</div>
+      <div class="stat-change neutral">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Stable (F1: 0.91)
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction Feed -->
+  <div class="grid-full">
+    <div class="card">
+      <div class="card-header">
+        <h3>Recent Transaction Predictions</h3>
+        <span class="badge badge-blue"><span class="badge-dot"></span> Streaming</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Transaction ID</th>
+              <th>Amount</th>
+              <th>Risk Score</th>
+              <th>Risk Level</th>
+              <th>Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:23:01</td>
+              <td class="mono">txn_8f2a91c3d4e5</td>
+              <td class="mono">$2,847.50</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:92%; background:var(--red);"></div></div>
+                  <span class="mono" style="color:var(--red);">0.92</span>
+                </div>
+              </td>
+              <td><span class="badge badge-high"><span class="badge-dot"></span>High</span></td>
+              <td style="color:var(--red); font-weight:600;">BLOCKED</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:58</td>
+              <td class="mono">txn_1b3c52d8e9f0</td>
+              <td class="mono">$156.20</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:12%; background:var(--green);"></div></div>
+                  <span class="mono" style="color:var(--green);">0.12</span>
+                </div>
+              </td>
+              <td><span class="badge badge-low"><span class="badge-dot"></span>Low</span></td>
+              <td style="color:var(--green); font-weight:600;">APPROVED</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:55</td>
+              <td class="mono">txn_7d4e83f2a1b6</td>
+              <td class="mono">$1,205.00</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:67%; background:var(--amber);"></div></div>
+                  <span class="mono" style="color:var(--amber);">0.67</span>
+                </div>
+              </td>
+              <td><span class="badge badge-medium"><span class="badge-dot"></span>Medium</span></td>
+              <td style="color:var(--amber); font-weight:600;">REVIEW</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:51</td>
+              <td class="mono">txn_3a9f12c5d8e4</td>
+              <td class="mono">$42.99</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:5%; background:var(--green);"></div></div>
+                  <span class="mono" style="color:var(--green);">0.05</span>
+                </div>
+              </td>
+              <td><span class="badge badge-low"><span class="badge-dot"></span>Low</span></td>
+              <td style="color:var(--green); font-weight:600;">APPROVED</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:47</td>
+              <td class="mono">txn_6c8d21e4f7a3</td>
+              <td class="mono">$4,500.00</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:88%; background:var(--red);"></div></div>
+                  <span class="mono" style="color:var(--red);">0.88</span>
+                </div>
+              </td>
+              <td><span class="badge badge-high"><span class="badge-dot"></span>High</span></td>
+              <td style="color:var(--red); font-weight:600;">BLOCKED</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:43</td>
+              <td class="mono">txn_9e5f34a7b2c1</td>
+              <td class="mono">$89.50</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:8%; background:var(--green);"></div></div>
+                  <span class="mono" style="color:var(--green);">0.08</span>
+                </div>
+              </td>
+              <td><span class="badge badge-low"><span class="badge-dot"></span>Low</span></td>
+              <td style="color:var(--green); font-weight:600;">APPROVED</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:39</td>
+              <td class="mono">txn_2b7a49c1d6e8</td>
+              <td class="mono">$675.30</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:45%; background:var(--amber);"></div></div>
+                  <span class="mono" style="color:var(--amber);">0.45</span>
+                </div>
+              </td>
+              <td><span class="badge badge-medium"><span class="badge-dot"></span>Medium</span></td>
+              <td style="color:var(--amber); font-weight:600;">REVIEW</td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted);">14:22:34</td>
+              <td class="mono">txn_4f1c68d3e5a9</td>
+              <td class="mono">$23.75</td>
+              <td>
+                <div class="risk-score-cell">
+                  <div class="risk-bar-track"><div class="risk-bar-fill" style="width:3%; background:var(--green);"></div></div>
+                  <span class="mono" style="color:var(--green);">0.03</span>
+                </div>
+              </td>
+              <td><span class="badge badge-low"><span class="badge-dot"></span>Low</span></td>
+              <td style="color:var(--green); font-weight:600;">APPROVED</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Performance + Feature Importance -->
+  <div class="grid-2">
+    <!-- ROC Curve -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Model Performance - ROC Curve</h3>
+        <span class="badge badge-purple"><span class="badge-dot"></span> AUC: 0.967</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <svg viewBox="0 0 400 300" width="100%" style="max-height: 280px;">
+            <!-- Grid -->
+            <defs>
+              <linearGradient id="rocGrad" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0%" stop-color="var(--blue)" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="var(--blue)" stop-opacity="0.05"/>
+              </linearGradient>
+            </defs>
+            <!-- Axes -->
+            <line x1="50" y1="250" x2="380" y2="250" stroke="var(--border)" stroke-width="1"/>
+            <line x1="50" y1="20" x2="50" y2="250" stroke="var(--border)" stroke-width="1"/>
+            <!-- Grid lines -->
+            <line x1="50" y1="192" x2="380" y2="192" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <line x1="50" y1="134" x2="380" y2="134" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <line x1="50" y1="77" x2="380" y2="77" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <line x1="133" y1="20" x2="133" y2="250" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <line x1="215" y1="20" x2="215" y2="250" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <line x1="298" y1="20" x2="298" y2="250" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4,4" opacity="0.4"/>
+            <!-- Diagonal reference line -->
+            <line x1="50" y1="250" x2="380" y2="20" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="6,4" opacity="0.3"/>
+            <!-- ROC curve fill -->
+            <polygon points="50,250 50,240 65,200 90,155 120,110 160,72 210,48 270,34 330,26 380,22 380,250"
+                     fill="url(#rocGrad)"/>
+            <!-- ROC curve line -->
+            <polyline points="50,250 50,240 65,200 90,155 120,110 160,72 210,48 270,34 330,26 380,22"
+                      fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Data points -->
+            <circle cx="90" cy="155" r="3" fill="var(--blue)"/>
+            <circle cx="160" cy="72" r="3" fill="var(--blue)"/>
+            <circle cx="270" cy="34" r="3" fill="var(--blue)"/>
+            <!-- Labels -->
+            <text x="215" y="275" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">False Positive Rate</text>
+            <text x="15" y="140" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="Inter, sans-serif" transform="rotate(-90, 15, 140)">True Positive Rate</text>
+            <!-- Axis tick labels -->
+            <text x="50" y="266" fill="var(--text-muted)" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">0.0</text>
+            <text x="133" y="266" fill="var(--text-muted)" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">0.25</text>
+            <text x="215" y="266" fill="var(--text-muted)" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">0.50</text>
+            <text x="298" y="266" fill="var(--text-muted)" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">0.75</text>
+            <text x="380" y="266" fill="var(--text-muted)" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">1.0</text>
+            <text x="44" y="254" fill="var(--text-muted)" font-size="9" text-anchor="end" font-family="Inter, sans-serif">0.0</text>
+            <text x="44" y="196" fill="var(--text-muted)" font-size="9" text-anchor="end" font-family="Inter, sans-serif">0.25</text>
+            <text x="44" y="138" fill="var(--text-muted)" font-size="9" text-anchor="end" font-family="Inter, sans-serif">0.50</text>
+            <text x="44" y="81" fill="var(--text-muted)" font-size="9" text-anchor="end" font-family="Inter, sans-serif">0.75</text>
+            <text x="44" y="25" fill="var(--text-muted)" font-size="9" text-anchor="end" font-family="Inter, sans-serif">1.0</text>
+            <!-- Legend -->
+            <rect x="260" y="220" width="110" height="24" rx="4" fill="var(--bg-primary)" opacity="0.8"/>
+            <line x1="268" y1="232" x2="286" y2="232" stroke="var(--blue)" stroke-width="2"/>
+            <text x="292" y="236" fill="var(--text-secondary)" font-size="10" font-family="Inter, sans-serif">XGBoost v2.1</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Importance -->
+    <div class="card">
+      <div class="card-header">
+        <h3>Feature Importance</h3>
+        <span class="badge badge-blue">XGBoost v2.1</span>
+      </div>
+      <div class="card-body">
+        <div class="feature-list">
+          <div class="feature-item">
+            <span class="feature-name">transaction_amt</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:100%;"></div></div>
+            <span class="feature-value">0.245</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">velocity_1h</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:82%;"></div></div>
+            <span class="feature-value">0.201</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">merchant_risk</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:65%;"></div></div>
+            <span class="feature-value">0.159</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">geo_distance</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:53%;"></div></div>
+            <span class="feature-value">0.130</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">hour_of_day</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:41%;"></div></div>
+            <span class="feature-value">0.101</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">card_present</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:29%;"></div></div>
+            <span class="feature-value">0.072</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">avg_txn_30d</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:22%;"></div></div>
+            <span class="feature-value">0.054</span>
+          </div>
+          <div class="feature-item">
+            <span class="feature-name">device_hash</span>
+            <div class="feature-bar-track"><div class="feature-bar-fill" style="width:16%;"></div></div>
+            <span class="feature-value">0.038</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="grid-full">
+    <div class="card">
+      <div class="card-header">
+        <h3>Active Alerts</h3>
+        <span class="badge badge-high"><span class="badge-dot"></span> 3 Active</span>
+      </div>
+      <div class="card-body">
+        <div class="alerts-list">
+          <div class="alert-item">
+            <div class="alert-icon" style="background: var(--red-dim);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="alert-content">
+              <div class="alert-title" style="color: var(--red);">Model Drift Detected</div>
+              <div class="alert-desc">PSI score exceeded threshold (0.25 > 0.20) on feature <code style="background:rgba(255,255,255,0.06); padding:0.1em 0.4em; border-radius:3px; font-size:0.8em;">velocity_1h</code>. Distribution shift detected in last 6 hours.</div>
+            </div>
+            <span class="alert-time">12 min ago</span>
+          </div>
+          <div class="alert-item">
+            <div class="alert-icon" style="background: var(--amber-dim);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <div class="alert-content">
+              <div class="alert-title" style="color: var(--amber);">Elevated Fraud Rate - Eastern Region</div>
+              <div class="alert-desc">Fraud rate spiked to 4.7% (baseline: 2.3%) in US-East region. Possible coordinated attack pattern detected across 23 merchant IDs.</div>
+            </div>
+            <span class="alert-time">47 min ago</span>
+          </div>
+          <div class="alert-item">
+            <div class="alert-icon" style="background: var(--amber-dim);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="alert-content">
+              <div class="alert-title" style="color: var(--amber);">Prediction Latency Increase</div>
+              <div class="alert-desc">P95 latency increased to 180ms (threshold: 150ms). Redis cache hit rate dropped to 72%. Investigating cache eviction policy.</div>
+            </div>
+            <span class="alert-time">1h 23m ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-status">
+    <div class="status-item">
+      <span class="status-dot online"></span>
+      FastAPI: Online
+    </div>
+    <div class="status-item">
+      <span class="status-dot online"></span>
+      Redis: Connected
+    </div>
+    <div class="status-item">
+      <span class="status-dot online"></span>
+      Kafka: Streaming
+    </div>
+    <div class="status-item">
+      <span class="status-dot online"></span>
+      BigQuery: Connected
+    </div>
+    <div class="status-item">
+      <span class="status-dot online"></span>
+      Model: v2.1
+    </div>
+  </div>
+  <div class="footer-meta">
+    Last updated: 14:23:05 UTC &middot; Refresh: 5s
+  </div>
+</footer>
+
+</body>
+</html>

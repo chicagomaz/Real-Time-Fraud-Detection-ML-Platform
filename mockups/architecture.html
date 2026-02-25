@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Detection ML Platform - Architecture</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --bg-card: #1e293b;
+    --border: #334155;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.12);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --purple: #a855f7;
+    --purple-dim: rgba(168,85,247,0.12);
+    --cyan: #06b6d4;
+    --cyan-dim: rgba(6,182,212,0.12);
+    --azure: #0ea5e9;
+    --azure-dim: rgba(14,165,233,0.12);
+    --gcp-blue: #4285f4;
+    --gcp-dim: rgba(66,133,244,0.12);
+    --app-purple: #8b5cf6;
+    --app-dim: rgba(139,92,246,0.12);
+    --monitor-amber: #f59e0b;
+    --monitor-dim: rgba(245,158,11,0.12);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--blue), var(--purple));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .header h1 { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.025em; }
+
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .header-nav a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .header-nav a:hover, .header-nav a.active {
+    color: var(--text-primary);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .header-nav a.active { color: var(--blue); }
+
+  /* Main */
+  .main {
+    padding: 2rem;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  .page-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .page-title-row h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .page-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    margin-bottom: 2rem;
+    max-width: 640px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+    padding: 1rem 1.5rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+  }
+
+  /* Architecture SVG container */
+  .arch-container {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    overflow-x: auto;
+    margin-bottom: 2rem;
+  }
+
+  .arch-container svg {
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-primary);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1000;
+    max-width: 300px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .tooltip.visible { opacity: 1; }
+
+  .tooltip-title {
+    font-weight: 600;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .tooltip-desc {
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .tooltip-tech {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  /* Detail cards grid */
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .detail-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    transition: all 0.2s;
+  }
+
+  .detail-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  }
+
+  .detail-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .detail-card-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+
+  .detail-card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .detail-card p {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .detail-card .tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+  }
+
+  .tech-tag {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-muted);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  @media (max-width: 1024px) {
+    .detail-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 640px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .main { padding: 1rem; }
+    .legend { flex-direction: column; gap: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+    </div>
+    <h1>Fraud Detection ML Platform</h1>
+  </div>
+  <nav class="header-nav">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="api_docs.html">API Docs</a>
+    <a href="architecture.html" class="active">Architecture</a>
+  </nav>
+</header>
+
+<!-- Tooltip -->
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-title" id="tooltip-title"></div>
+  <div class="tooltip-desc" id="tooltip-desc"></div>
+  <div class="tooltip-tech" id="tooltip-tech"></div>
+</div>
+
+<main class="main">
+  <div class="page-title-row">
+    <h2>System Architecture</h2>
+  </div>
+  <p class="page-subtitle">
+    End-to-end data pipeline from transaction ingestion through real-time fraud scoring,
+    spanning Azure Databricks, Google Cloud Platform, and the application layer.
+  </p>
+
+  <!-- Legend -->
+  <div class="legend" role="list" aria-label="Architecture color legend">
+    <div class="legend-item" role="listitem">
+      <div class="legend-swatch" style="background: var(--azure);"></div>
+      Azure / Databricks
+    </div>
+    <div class="legend-item" role="listitem">
+      <div class="legend-swatch" style="background: var(--gcp-blue);"></div>
+      Google Cloud Platform
+    </div>
+    <div class="legend-item" role="listitem">
+      <div class="legend-swatch" style="background: var(--app-purple);"></div>
+      Application Layer
+    </div>
+    <div class="legend-item" role="listitem">
+      <div class="legend-swatch" style="background: var(--monitor-amber);"></div>
+      Monitoring / Observability
+    </div>
+    <div class="legend-item" role="listitem">
+      <div class="legend-swatch" style="background: var(--border);"></div>
+      Data Flow
+    </div>
+  </div>
+
+  <!-- Architecture Diagram -->
+  <div class="arch-container">
+    <svg viewBox="0 0 1200 720" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System architecture diagram showing data flow from sources through Databricks, BigQuery, and the application layer">
+
+      <!-- Defs -->
+      <defs>
+        <!-- Arrowhead -->
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+        </marker>
+        <marker id="arrow-azure" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#0ea5e9"/>
+        </marker>
+        <marker id="arrow-gcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#4285f4"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b5cf6"/>
+        </marker>
+        <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+        </marker>
+
+        <!-- Glow filters -->
+        <filter id="glow-azure" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feFlood flood-color="#0ea5e9" flood-opacity="0.15"/>
+          <feComposite in2="blur" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-gcp" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feFlood flood-color="#4285f4" flood-opacity="0.15"/>
+          <feComposite in2="blur" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-purple" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feFlood flood-color="#8b5cf6" flood-opacity="0.15"/>
+          <feComposite in2="blur" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-amber" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feFlood flood-color="#f59e0b" flood-opacity="0.15"/>
+          <feComposite in2="blur" operator="in"/>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Section backgrounds -->
+      <!-- Azure Section -->
+      <rect x="20" y="60" width="370" height="640" rx="16" fill="rgba(14,165,233,0.04)" stroke="rgba(14,165,233,0.15)" stroke-width="1" stroke-dasharray="6,4"/>
+      <text x="40" y="90" fill="#0ea5e9" font-size="13" font-weight="600" font-family="Inter, sans-serif" letter-spacing="0.04em">AZURE / DATABRICKS</text>
+
+      <!-- GCP Section -->
+      <rect x="420" y="60" width="370" height="640" rx="16" fill="rgba(66,133,244,0.04)" stroke="rgba(66,133,244,0.15)" stroke-width="1" stroke-dasharray="6,4"/>
+      <text x="440" y="90" fill="#4285f4" font-size="13" font-weight="600" font-family="Inter, sans-serif" letter-spacing="0.04em">GOOGLE CLOUD PLATFORM</text>
+
+      <!-- Application Section -->
+      <rect x="820" y="60" width="360" height="440" rx="16" fill="rgba(139,92,246,0.04)" stroke="rgba(139,92,246,0.15)" stroke-width="1" stroke-dasharray="6,4"/>
+      <text x="840" y="90" fill="#8b5cf6" font-size="13" font-weight="600" font-family="Inter, sans-serif" letter-spacing="0.04em">APPLICATION LAYER</text>
+
+      <!-- Monitoring Section -->
+      <rect x="820" y="520" width="360" height="180" rx="16" fill="rgba(245,158,11,0.04)" stroke="rgba(245,158,11,0.15)" stroke-width="1" stroke-dasharray="6,4"/>
+      <text x="840" y="550" fill="#f59e0b" font-size="13" font-weight="600" font-family="Inter, sans-serif" letter-spacing="0.04em">MONITORING</text>
+
+      <!-- ====================== -->
+      <!-- AZURE COMPONENTS       -->
+      <!-- ====================== -->
+
+      <!-- Data Sources -->
+      <g class="arch-node" data-name="Transaction Sources" data-desc="Real-time transaction data ingested from POS terminals, online payments, and mobile wallets." data-tech="REST API, Webhooks, SFTP">
+        <rect x="50" y="120" width="160" height="60" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="130" y="146" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Transaction</text>
+        <text x="130" y="163" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Sources</text>
+      </g>
+
+      <!-- Kafka -->
+      <g class="arch-node" data-name="Apache Kafka" data-desc="Distributed event streaming platform handling 50K+ transactions/second with exactly-once semantics." data-tech="Confluent Kafka, Avro Schema Registry">
+        <rect x="50" y="220" width="160" height="60" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="130" y="246" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Apache Kafka</text>
+        <text x="130" y="263" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Event Streaming</text>
+      </g>
+
+      <!-- Delta Live Tables - Bronze -->
+      <g class="arch-node" data-name="Bronze Layer" data-desc="Raw ingestion layer. Stores unprocessed transaction events with schema enforcement and data quality checks." data-tech="Delta Live Tables, Auto Loader">
+        <rect x="50" y="330" width="100" height="56" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="100" y="354" fill="#cd7f32" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Bronze</text>
+        <text x="100" y="370" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">Raw Data</text>
+      </g>
+
+      <!-- Delta Live Tables - Silver -->
+      <g class="arch-node" data-name="Silver Layer" data-desc="Cleansed and enriched data layer. Applies business rules, deduplication, and data type normalization." data-tech="Delta Live Tables, Expectations">
+        <rect x="170" y="330" width="100" height="56" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="220" y="354" fill="#c0c0c0" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Silver</text>
+        <text x="220" y="370" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">Cleaned</text>
+      </g>
+
+      <!-- Delta Live Tables - Gold -->
+      <g class="arch-node" data-name="Gold Layer" data-desc="Business-ready aggregated features. Computes velocity metrics, merchant risk scores, and behavioral patterns." data-tech="Delta Live Tables, Feature Engineering">
+        <rect x="290" y="330" width="100" height="56" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="340" y="354" fill="#ffd700" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Gold</text>
+        <text x="340" y="370" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">Features</text>
+      </g>
+
+      <!-- DLT Label -->
+      <text x="205" y="318" fill="#0ea5e9" font-size="10" font-weight="500" text-anchor="middle" font-family="Inter, sans-serif" opacity="0.7">Delta Live Tables (Medallion)</text>
+
+      <!-- Databricks ML -->
+      <g class="arch-node" data-name="Databricks ML Runtime" data-desc="Model training environment using distributed XGBoost on Spark. Hyperparameter tuning via Hyperopt with MLflow tracking." data-tech="MLflow, Hyperopt, Spark ML, XGBoost">
+        <rect x="100" y="440" width="200" height="60" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="200" y="466" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Databricks ML</text>
+        <text x="200" y="483" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Training & MLflow</text>
+      </g>
+
+      <!-- MLflow Registry -->
+      <g class="arch-node" data-name="MLflow Model Registry" data-desc="Centralized model versioning with staging/production promotion workflows and approval gates." data-tech="MLflow Registry, Model Serving">
+        <rect x="100" y="550" width="200" height="60" rx="10" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5" filter="url(#glow-azure)"/>
+        <text x="200" y="576" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">MLflow Registry</text>
+        <text x="200" y="593" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Model Versioning</text>
+      </g>
+
+      <!-- Unity Catalog -->
+      <g class="arch-node" data-name="Unity Catalog" data-desc="Unified governance for data and ML assets. Manages access control, lineage tracking, and audit logging." data-tech="Unity Catalog, ACLs, Data Lineage">
+        <rect x="100" y="640" width="200" height="48" rx="10" fill="#1e293b" stroke="rgba(14,165,233,0.5)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="200" y="669" fill="#94a3b8" font-size="11" font-weight="500" text-anchor="middle" font-family="Inter, sans-serif">Unity Catalog (Governance)</text>
+      </g>
+
+      <!-- ====================== -->
+      <!-- GCP COMPONENTS          -->
+      <!-- ====================== -->
+
+      <!-- BigQuery -->
+      <g class="arch-node" data-name="BigQuery" data-desc="Petabyte-scale analytics warehouse storing historical transactions and feature tables. Serves as the offline feature store." data-tech="BigQuery, Scheduled Queries, Materialized Views">
+        <rect x="450" y="160" width="200" height="60" rx="10" fill="#1e293b" stroke="#4285f4" stroke-width="1.5" filter="url(#glow-gcp)"/>
+        <text x="550" y="186" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">BigQuery</text>
+        <text x="550" y="203" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Feature Store & Analytics</text>
+      </g>
+
+      <!-- Vertex AI -->
+      <g class="arch-node" data-name="Vertex AI" data-desc="Managed ML platform for model deployment, A/B testing, and online prediction serving with autoscaling endpoints." data-tech="Vertex AI Endpoints, Model Monitoring, Explainability">
+        <rect x="450" y="280" width="200" height="60" rx="10" fill="#1e293b" stroke="#4285f4" stroke-width="1.5" filter="url(#glow-gcp)"/>
+        <text x="550" y="306" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Vertex AI</text>
+        <text x="550" y="323" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Model Serving</text>
+      </g>
+
+      <!-- XGBoost Model -->
+      <g class="arch-node" data-name="XGBoost v2.1" data-desc="Gradient boosted tree model trained on 50M+ transactions. 94.2% accuracy, AUC-ROC 0.967. Optimized for sub-50ms inference." data-tech="XGBoost, SHAP Explainability, ONNX Runtime">
+        <rect x="470" y="370" width="160" height="50" rx="8" fill="rgba(66,133,244,0.1)" stroke="rgba(66,133,244,0.4)" stroke-width="1"/>
+        <text x="550" y="392" fill="#4285f4" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">XGBoost v2.1</text>
+        <text x="550" y="407" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">AUC: 0.967 | 38ms</text>
+      </g>
+
+      <!-- Cloud Storage -->
+      <g class="arch-node" data-name="Cloud Storage" data-desc="Model artifact storage, training data snapshots, and batch prediction output." data-tech="GCS, Lifecycle Policies, Versioning">
+        <rect x="450" y="460" width="200" height="60" rx="10" fill="#1e293b" stroke="#4285f4" stroke-width="1.5" filter="url(#glow-gcp)"/>
+        <text x="550" y="486" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Cloud Storage</text>
+        <text x="550" y="503" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Model Artifacts</text>
+      </g>
+
+      <!-- Pub/Sub -->
+      <g class="arch-node" data-name="Pub/Sub" data-desc="Cloud-native event bus for prediction results, alert notifications, and async downstream processing." data-tech="Cloud Pub/Sub, Dead Letter Topics">
+        <rect x="450" y="570" width="200" height="60" rx="10" fill="#1e293b" stroke="#4285f4" stroke-width="1.5" filter="url(#glow-gcp)"/>
+        <text x="550" y="596" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Cloud Pub/Sub</text>
+        <text x="550" y="613" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Event Bus</text>
+      </g>
+
+      <!-- IAM -->
+      <g class="arch-node" data-name="IAM & Security" data-desc="Service accounts, workload identity, VPC-SC perimeters, and encryption key management." data-tech="IAM, VPC Service Controls, KMS">
+        <rect x="450" y="655" width="200" height="35" rx="8" fill="#1e293b" stroke="rgba(66,133,244,0.5)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="550" y="677" fill="#94a3b8" font-size="11" font-weight="500" text-anchor="middle" font-family="Inter, sans-serif">IAM & VPC Service Controls</text>
+      </g>
+
+      <!-- ====================== -->
+      <!-- APPLICATION COMPONENTS  -->
+      <!-- ====================== -->
+
+      <!-- FastAPI -->
+      <g class="arch-node" data-name="FastAPI" data-desc="High-performance async Python API server. Handles 10K+ req/s with async endpoints, input validation, and structured logging." data-tech="FastAPI, Uvicorn, Pydantic, Python 3.11">
+        <rect x="870" y="120" width="200" height="70" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" filter="url(#glow-purple)"/>
+        <text x="970" y="148" fill="#f1f5f9" font-size="13" font-weight="700" text-anchor="middle" font-family="Inter, sans-serif">FastAPI</text>
+        <text x="970" y="167" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Prediction Service</text>
+        <text x="970" y="181" fill="#64748b" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">10K+ req/s</text>
+      </g>
+
+      <!-- Redis Cache -->
+      <g class="arch-node" data-name="Redis Cache" data-desc="In-memory cache for feature vectors and prediction results. 84.7% hit rate, TTL-based eviction with LRU fallback." data-tech="Redis 7.2, Redis Cluster, TTL: 5min">
+        <rect x="870" y="230" width="200" height="60" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" filter="url(#glow-purple)"/>
+        <text x="970" y="256" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Redis Cache</text>
+        <text x="970" y="273" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Feature & Result Cache</text>
+      </g>
+
+      <!-- Load Balancer -->
+      <g class="arch-node" data-name="Cloud Load Balancer" data-desc="Global HTTPS load balancer with SSL termination, health checks, and geographic routing." data-tech="Cloud Load Balancing, Cloud Armor, SSL">
+        <rect x="870" y="330" width="200" height="60" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" filter="url(#glow-purple)"/>
+        <text x="970" y="356" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Load Balancer</text>
+        <text x="970" y="373" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">HTTPS + Cloud Armor</text>
+      </g>
+
+      <!-- Docker / GKE -->
+      <g class="arch-node" data-name="GKE / Docker" data-desc="Containerized deployment on Google Kubernetes Engine. Auto-scaling pods based on CPU and request latency." data-tech="GKE, Docker, Helm, HPA">
+        <rect x="870" y="420" width="200" height="55" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" filter="url(#glow-purple)"/>
+        <text x="970" y="444" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">GKE / Docker</text>
+        <text x="970" y="461" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="Inter, sans-serif">Container Orchestration</text>
+      </g>
+
+      <!-- ====================== -->
+      <!-- MONITORING COMPONENTS   -->
+      <!-- ====================== -->
+
+      <!-- Prometheus -->
+      <g class="arch-node" data-name="Prometheus" data-desc="Time-series metrics collection. Scrapes FastAPI /metrics endpoint every 15s. Stores 30 days of high-resolution data." data-tech="Prometheus, PromQL, Alertmanager">
+        <rect x="845" y="575" width="150" height="55" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" filter="url(#glow-amber)"/>
+        <text x="920" y="599" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Prometheus</text>
+        <text x="920" y="616" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="Inter, sans-serif">Metrics Store</text>
+      </g>
+
+      <!-- Grafana -->
+      <g class="arch-node" data-name="Grafana" data-desc="Real-time dashboards for prediction throughput, latency percentiles, model drift, and infrastructure health." data-tech="Grafana 10, Custom Dashboards, Alerts">
+        <rect x="1020" y="575" width="150" height="55" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" filter="url(#glow-amber)"/>
+        <text x="1095" y="599" fill="#f1f5f9" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter, sans-serif">Grafana</text>
+        <text x="1095" y="616" fill="#94a3b8" font-size="10" text-anchor="middle" font-family="Inter, sans-serif">Dashboards</text>
+      </g>
+
+      <!-- Alerting -->
+      <g class="arch-node" data-name="Alerting Pipeline" data-desc="Multi-channel alerting via PagerDuty, Slack, and email. Escalation policies for P1/P2/P3 incidents." data-tech="Alertmanager, PagerDuty, Slack Webhooks">
+        <rect x="920" y="650" width="180" height="40" rx="8" fill="#1e293b" stroke="rgba(245,158,11,0.5)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1010" y="675" fill="#f59e0b" font-size="10" font-weight="500" text-anchor="middle" font-family="Inter, sans-serif">PagerDuty / Slack / Email</text>
+      </g>
+
+      <!-- ====================== -->
+      <!-- CONNECTION ARROWS       -->
+      <!-- ====================== -->
+
+      <!-- Sources -> Kafka -->
+      <line x1="130" y1="180" x2="130" y2="218" stroke="#0ea5e9" stroke-width="1.5" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Kafka -> Bronze -->
+      <line x1="100" y1="280" x2="100" y2="328" stroke="#0ea5e9" stroke-width="1.5" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Bronze -> Silver -->
+      <line x1="152" y1="358" x2="168" y2="358" stroke="#0ea5e9" stroke-width="1.5" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Silver -> Gold -->
+      <line x1="272" y1="358" x2="288" y2="358" stroke="#0ea5e9" stroke-width="1.5" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Gold -> Databricks ML -->
+      <path d="M 340 388 L 340 410 Q 340 420 330 420 L 302 420 Q 290 420 290 430 L 290 438" stroke="#0ea5e9" stroke-width="1.5" fill="none" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Databricks ML -> MLflow -->
+      <line x1="200" y1="500" x2="200" y2="548" stroke="#0ea5e9" stroke-width="1.5" marker-end="url(#arrow-azure)" opacity="0.7"/>
+
+      <!-- Gold -> BigQuery (cross-section) -->
+      <path d="M 392 350 L 410 350 Q 420 350 420 340 L 420 195 Q 420 185 430 185 L 448 185" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)" opacity="0.5" stroke-dasharray="6,3"/>
+
+      <!-- MLflow -> Vertex AI (cross-section) -->
+      <path d="M 302 580 L 410 580 Q 420 580 420 560 L 420 320 Q 420 310 430 310 L 448 310" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)" opacity="0.5" stroke-dasharray="6,3"/>
+
+      <!-- BigQuery -> Vertex AI -->
+      <line x1="550" y1="222" x2="550" y2="278" stroke="#4285f4" stroke-width="1.5" marker-end="url(#arrow-gcp)" opacity="0.7"/>
+
+      <!-- Vertex AI -> XGBoost -->
+      <line x1="550" y1="342" x2="550" y2="368" stroke="#4285f4" stroke-width="1.5" marker-end="url(#arrow-gcp)" opacity="0.7"/>
+
+      <!-- Vertex AI -> Cloud Storage -->
+      <line x1="550" y1="420" x2="550" y2="458" stroke="#4285f4" stroke-width="1.5" marker-end="url(#arrow-gcp)" opacity="0.5"/>
+
+      <!-- Vertex AI -> Pub/Sub -->
+      <line x1="550" y1="522" x2="550" y2="568" stroke="#4285f4" stroke-width="1.5" marker-end="url(#arrow-gcp)" opacity="0.5"/>
+
+      <!-- Vertex AI -> FastAPI (cross-section) -->
+      <path d="M 652 300 L 790 300 Q 800 300 800 250 L 800 160 Q 800 150 810 150 L 868 150" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" opacity="0.6"/>
+      <!-- Label on the main arrow -->
+      <rect x="710" y="200" width="70" height="18" rx="4" fill="#0f172a" opacity="0.8"/>
+      <text x="745" y="213" fill="#64748b" font-size="9" text-anchor="middle" font-family="Inter, sans-serif">Predictions</text>
+
+      <!-- BigQuery -> FastAPI (feature lookup) -->
+      <path d="M 652 180 L 790 180 Q 800 180 810 180 L 810 140 Q 810 130 820 130 L 868 140" stroke="#64748b" stroke-width="1.5" fill="none" marker-end="url(#arrow)" opacity="0.4" stroke-dasharray="4,3"/>
+
+      <!-- FastAPI -> Redis -->
+      <line x1="970" y1="192" x2="970" y2="228" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)" opacity="0.7"/>
+
+      <!-- FastAPI -> Load Balancer -->
+      <path d="M 970 292 L 970 328" stroke="#8b5cf6" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)" opacity="0.5"/>
+
+      <!-- Load Balancer -> GKE -->
+      <line x1="970" y1="392" x2="970" y2="418" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow-purple)" opacity="0.5"/>
+
+      <!-- FastAPI -> Prometheus -->
+      <path d="M 920 192 Q 920 530 920 573" stroke="#f59e0b" stroke-width="1.5" fill="none" marker-end="url(#arrow-amber)" opacity="0.4" stroke-dasharray="4,3"/>
+
+      <!-- Prometheus -> Grafana -->
+      <line x1="997" y1="602" x2="1018" y2="602" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrow-amber)" opacity="0.7"/>
+
+      <!-- Prometheus -> Alerting -->
+      <path d="M 960 632 L 960 648" stroke="#f59e0b" stroke-width="1" fill="none" marker-end="url(#arrow-amber)" opacity="0.5"/>
+
+      <!-- Grafana -> Alerting -->
+      <path d="M 1060 632 L 1060 648" stroke="#f59e0b" stroke-width="1" fill="none" marker-end="url(#arrow-amber)" opacity="0.5"/>
+
+    </svg>
+  </div>
+
+  <!-- Detail Cards -->
+  <div class="detail-grid">
+    <div class="detail-card" style="border-left: 3px solid var(--azure);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--azure-dim); color: var(--azure);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <span class="detail-card-title">Real-Time Ingestion</span>
+      </div>
+      <p>Apache Kafka streams 50K+ transactions/second through Delta Live Tables using the Medallion architecture (Bronze/Silver/Gold) for progressive data quality.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">Kafka</span>
+        <span class="tech-tag">Delta Live Tables</span>
+        <span class="tech-tag">Auto Loader</span>
+        <span class="tech-tag">Avro</span>
+      </div>
+    </div>
+
+    <div class="detail-card" style="border-left: 3px solid var(--azure);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--azure-dim); color: var(--azure);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </div>
+        <span class="detail-card-title">Model Training</span>
+      </div>
+      <p>Distributed XGBoost training on Databricks ML Runtime with Hyperopt tuning. Models tracked in MLflow with automatic staging and promotion workflows.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">XGBoost</span>
+        <span class="tech-tag">MLflow</span>
+        <span class="tech-tag">Hyperopt</span>
+        <span class="tech-tag">Spark ML</span>
+      </div>
+    </div>
+
+    <div class="detail-card" style="border-left: 3px solid var(--gcp-blue);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--gcp-dim); color: var(--gcp-blue);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <span class="detail-card-title">Feature Store</span>
+      </div>
+      <p>BigQuery serves as the offline feature store with materialized views for feature engineering. Online features cached in Redis for sub-5ms lookups.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">BigQuery</span>
+        <span class="tech-tag">Redis</span>
+        <span class="tech-tag">Materialized Views</span>
+      </div>
+    </div>
+
+    <div class="detail-card" style="border-left: 3px solid var(--gcp-blue);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--gcp-dim); color: var(--gcp-blue);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <span class="detail-card-title">Model Serving</span>
+      </div>
+      <p>Vertex AI manages model endpoints with autoscaling, A/B testing between model versions, and built-in explainability via SHAP values.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">Vertex AI</span>
+        <span class="tech-tag">ONNX Runtime</span>
+        <span class="tech-tag">SHAP</span>
+      </div>
+    </div>
+
+    <div class="detail-card" style="border-left: 3px solid var(--app-purple);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--app-dim); color: var(--app-purple);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <span class="detail-card-title">API Layer</span>
+      </div>
+      <p>FastAPI handles 10K+ requests/second with async endpoints. Redis caching delivers 84.7% hit rate. Containerized on GKE with horizontal pod autoscaling.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">FastAPI</span>
+        <span class="tech-tag">Uvicorn</span>
+        <span class="tech-tag">GKE</span>
+        <span class="tech-tag">Docker</span>
+      </div>
+    </div>
+
+    <div class="detail-card" style="border-left: 3px solid var(--monitor-amber);">
+      <div class="detail-card-header">
+        <div class="detail-card-icon" style="background: var(--monitor-dim); color: var(--monitor-amber);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <span class="detail-card-title">Observability</span>
+      </div>
+      <p>Prometheus collects metrics every 15s. Grafana dashboards visualize throughput, latency, and model drift. Alerts route to PagerDuty and Slack.</p>
+      <div class="tech-tags">
+        <span class="tech-tag">Prometheus</span>
+        <span class="tech-tag">Grafana</span>
+        <span class="tech-tag">PagerDuty</span>
+        <span class="tech-tag">Slack</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Tooltip logic for architecture nodes
+  const tooltip = document.getElementById('tooltip');
+  const titleEl = document.getElementById('tooltip-title');
+  const descEl = document.getElementById('tooltip-desc');
+  const techEl = document.getElementById('tooltip-tech');
+
+  document.querySelectorAll('.arch-node').forEach(node => {
+    node.style.cursor = 'pointer';
+
+    node.addEventListener('mouseenter', (e) => {
+      const name = node.dataset.name;
+      const desc = node.dataset.desc;
+      const tech = node.dataset.tech;
+      if (!name) return;
+
+      titleEl.textContent = name;
+      descEl.textContent = desc || '';
+      techEl.textContent = tech ? 'Tech: ' + tech : '';
+      tooltip.classList.add('visible');
+    });
+
+    node.addEventListener('mousemove', (e) => {
+      const x = e.clientX + 16;
+      const y = e.clientY + 16;
+      const rect = tooltip.getBoundingClientRect();
+
+      tooltip.style.left = (x + rect.width > window.innerWidth)
+        ? (e.clientX - rect.width - 16) + 'px'
+        : x + 'px';
+      tooltip.style.top = (y + rect.height > window.innerHeight)
+        ? (e.clientY - rect.height - 16) + 'px'
+        : y + 'px';
+    });
+
+    node.addEventListener('mouseleave', () => {
+      tooltip.classList.remove('visible');
+    });
+  });
+</script>
+
+</body>
+</html>

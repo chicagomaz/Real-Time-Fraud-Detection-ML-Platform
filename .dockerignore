@@ -1,0 +1,15 @@
+.git
+.env
+*.pyc
+__pycache__
+.pytest_cache
+.mypy_cache
+tests/
+docs/
+mockups/
+*.md
+.gitignore
+.dockerignore
+venv/
+.venv/
+*.egg-info
